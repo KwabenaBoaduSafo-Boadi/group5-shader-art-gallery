@@ -247,6 +247,35 @@ export function createShaderViewport({
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
     gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_SHORT, 0);
   }
+const hudMs = document.getElementById('hud-ms');
+const hudFps = document.getElementById('hud-fps');
+
+let lastTime = performance.now();
+let smoothMs = 0;
+
+window.setBenchRes = (width, height) => {
+  if (typeof renderer !== 'undefined' && renderer) {
+    renderer.setSize(width, height, false);
+  }
+  if (typeof camera !== 'undefined' && camera) {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+};
+function updatePerfHUD() {
+  if (!hudMs || !hudFps) return;
+  const now = performance.now();
+  const deltaMs = now - lastTime;
+  lastTime = now;
+
+  if (deltaMs > 0 && deltaMs < 1000) {
+    smoothMs = smoothMs === 0 ? deltaMs : smoothMs * 0.9 + deltaMs * 0.1;
+  }
+
+  const fps = smoothMs > 0 ? Math.round(1000 / smoothMs) : 0;
+  hudMs.textContent = smoothMs.toFixed(2);
+  hudFps.textContent = String(fps);
+}
 
   function render(now) {
     if (lastFpsUpdate === null) lastFpsUpdate = now;
@@ -336,6 +365,7 @@ export function createShaderViewport({
       frameCount = 0;
       lastFpsUpdate = now;
     }
+    updatePerfHUD();
 
     rafId = requestAnimationFrame(render);
   }
